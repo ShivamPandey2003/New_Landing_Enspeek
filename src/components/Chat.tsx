@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "./button";
 
@@ -9,26 +9,51 @@ type Message = {
   content: string;
 };
 
-const fakeReplies: string[] = [
-  "Hi there 👋, how can I help you?",
-  "Sure! Here’s something interesting…",
-  "Why did the scarecrow win an award? Because he was outstanding in his field 😅",
-];
+const fakeReplies: Record<string, string> = {
+  HI: "Hi there 👋, how can I help you?",
+  "Generate some question on Generative AI": `Sure! Here’s something interesting…
+  \nAI Understanding
+  \nQ1:How would you describe your understanding \nof generative AI?
+  \nQuestion Type: single-select
+  \nA. Very Good
+  \nB. Good
+  \nC. Average
+  \nD. Poor
+  \n\nAI Application
+  \nQ2:In which areas have you seen generative AI \nbeing applied?
+  \nQuestion Type: multiple-select
+  \nA. Art
+  \nB. Music
+  \nC. Writing
+  \nD. Programming
+  \nE. Marketing
+  \n\nEthical Concerns
+  \nQ3:Do you have any ethical concerns about the \nuse of generative AI?
+  \nQuestion Type: single-select
+  \nA. Yes
+  \nB. No
+  \nC. Not Sure
+  `,
+};
 
-const FakeQuestion: string[] = ["HI", "Can we start a new survey"];
+const FakeQuestion: string[] = [
+  "HI",
+  "Generate some question on Generative AI",
+];
 
 export default function ChatBox() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState<string>("");
   const [replyIndex, setReplyIndex] = useState(0);
+  const containerRef = React.useRef<HTMLDivElement | null>(null);
 
-  const handleSend = (Text:string) => {
-    setInput("")
+  const handleSend = (Text: string) => {
+    setInput("");
     if (!Text.trim()) return;
 
     setMessages((prev) => [...prev, { role: "user", content: Text }]);
 
-    const reply = fakeReplies[replyIndex % fakeReplies.length];
+    const reply = fakeReplies[Text];
     setReplyIndex((i) => i + 1);
 
     let i = 0;
@@ -53,30 +78,40 @@ export default function ChatBox() {
   };
 
   useEffect(() => {
-    let messageIndex = 0
+    let messageIndex = 0;
 
     const typeNextMessage = () => {
-      if (messageIndex >= FakeQuestion.length) return
-      const text = FakeQuestion[messageIndex]
-      let i = 0
+      if (messageIndex >= FakeQuestion.length) return;
+      const text = FakeQuestion[messageIndex];
+      let i = 0;
 
       const typingInterval = setInterval(() => {
-        i++
-        setInput(text.slice(0, i)) 
+        i++;
+        setInput(text.slice(0, i));
         if (i >= text.length) {
-          clearInterval(typingInterval)
+          clearInterval(typingInterval);
           setTimeout(() => {
-            console.log('working')
-            handleSend(text)
-            messageIndex++
-            typeNextMessage()
-          }, 500)
+            handleSend(text);
+            messageIndex++;
+            typeNextMessage();
+          }, 500);
         }
-      }, 100)
-    }
+      }, 100);
+    };
 
-    typeNextMessage()
-  }, [])
+    typeNextMessage();
+  }, []);
+
+  React.useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distanceFromBottom < 150;
+
+    if (nearBottom) {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
+  }, [messages]);
 
   return (
     <motion.div
@@ -88,8 +123,10 @@ export default function ChatBox() {
         staggerChildren: 0.2,
       }}
     >
-      {/* Chat window */}
-      <div className="h-80 overflow-y-auto p-2 rounded flex flex-col gap-4">
+      <div
+        className="h-80 overflow-y-auto p-2 rounded flex flex-col gap-4"
+        ref={containerRef}
+      >
         {messages.map((m, i) => (
           <div
             key={i}
@@ -99,12 +136,11 @@ export default function ChatBox() {
                 : "bg-neutral-100/90 text-black self-start text-left"
             }`}
           >
-            {m.content}
+            <pre>{m.content}</pre>
           </div>
         ))}
       </div>
 
-      {/* Input */}
       <div className="flex gap-2">
         <input
           type="text"
@@ -113,9 +149,7 @@ export default function ChatBox() {
           onChange={(e) => setInput(e.target.value)}
           placeholder="Type your message..."
         />
-        <Button
-          className="px-4 py-2 text-white rounded pointer-events-none"
-        >
+        <Button className="px-4 py-2 text-white rounded pointer-events-none">
           Send
         </Button>
       </div>
